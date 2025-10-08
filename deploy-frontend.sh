@@ -79,27 +79,57 @@ if [ "$SKIP_TYPE_CHECK" = true ]; then
     export TSC_COMPILE_ON_ERROR=true
 fi
 
+# Debug: Show current directory and package.json
+log_message "${BLUE}🔍 Debug Information:${NC}"
+log_message "Current directory: $(pwd)"
+log_message "Package.json exists: $([ -f package.json ] && echo 'Yes' || echo 'No')"
+if [ -f package.json ]; then
+    log_message "Build script: $(grep -A1 '"build"' package.json || echo 'Not found')"
+fi
+
+# Try the build with detailed output
+log_message "${YELLOW}🔨 Running build command: $BUILD_COMMAND${NC}"
+
 if [ "$IGNORE_BUILD_ERRORS" = true ]; then
     log_message "${YELLOW}⚠️  Build error checking disabled - will continue on warnings/errors${NC}"
     
+    # Capture build output for debugging
+    BUILD_OUTPUT=$(mktemp)
+    
     # Try to build, but continue even if it fails
-    $BUILD_COMMAND || {
-        log_message "${YELLOW}⚠️  Build completed with warnings/errors, but continuing...${NC}"
+    if $BUILD_COMMAND > "$BUILD_OUTPUT" 2>&1; then
+        log_message "${GREEN}✅ Build completed successfully${NC}"
+        cat "$BUILD_OUTPUT" >> "$LOG_FILE"
+    else
+        BUILD_EXIT_CODE=$?
+        log_message "${YELLOW}⚠️  Build completed with exit code $BUILD_EXIT_CODE, checking output...${NC}"
+        
+        # Show last 20 lines of build output for debugging
+        log_message "${BLUE}📋 Last 20 lines of build output:${NC}"
+        tail -20 "$BUILD_OUTPUT" | tee -a "$LOG_FILE"
         
         # Check if build directory was still created despite errors
         if [ ! -d "$BUILD_DIR" ]; then
-            log_message "${RED}❌ Build directory not created despite ignoring errors${NC}"
+            log_message "${RED}❌ Build directory '$BUILD_DIR' not created despite ignoring errors${NC}"
+            log_message "${RED}📋 Full build output:${NC}"
+            cat "$BUILD_OUTPUT" | tee -a "$LOG_FILE"
+            rm -f "$BUILD_OUTPUT"
             handle_error "Build failed completely - no build output generated"
         fi
         
         # Check if build has any content
         if [ -z "$(ls -A $BUILD_DIR 2>/dev/null)" ]; then
             log_message "${RED}❌ Build directory is empty despite ignoring errors${NC}"
+            log_message "${RED}📋 Directory contents: $(ls -la $BUILD_DIR 2>/dev/null || echo 'Directory does not exist')${NC}"
+            rm -f "$BUILD_OUTPUT"
             handle_error "Build failed completely - no build output generated"
         fi
         
         log_message "${YELLOW}⚠️  Build had issues but produced output, continuing with deployment...${NC}"
-    }
+    fi
+    
+    # Cleanup temp file
+    rm -f "$BUILD_OUTPUT"
 else
     # Strict mode - fail on any build errors
     $BUILD_COMMAND || handle_error "Build failed"

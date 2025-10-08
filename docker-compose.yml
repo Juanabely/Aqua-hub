@@ -94,5 +94,6 @@ volumes:
     driver: local
 
 networks:
-  aqua-network:
-    driver: bridge
+  proxy-network:
+    name: proxy-network
+    external: true
