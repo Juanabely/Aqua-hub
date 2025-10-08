@@ -53,7 +53,15 @@ rm -rf $BUILD_DIR/ .vite/ || true
 
 # Build the application
 log_message "${YELLOW}🔨 Building React application...${NC}"
-npm run build || handle_error "Build failed"
+
+# Use npx to ensure we use local TypeScript
+export PATH="./node_modules/.bin:$PATH"
+npm run build || {
+    log_message "${YELLOW}⚠️  Build failed with npm, trying alternative approach...${NC}"
+    
+    # Try with npx directly
+    npx tsc -b && npx vite build || handle_error "Build failed completely"
+}
 
 # Verify build was created
 if [ ! -d "$BUILD_DIR" ]; then
