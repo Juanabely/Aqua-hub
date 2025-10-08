@@ -1,5 +1,8 @@
 version: '3.8'
 
+# Load environment variables from .env file
+# Docker Compose automatically loads .env file in the same directory
+
 services:
   # MongoDB Database
   mongodb:

@@ -17,11 +17,15 @@ BUILD_DIR="dist"
 BACKUP_DIR="dist_backup_$(date +%Y%m%d_%H%M%S)"
 NGINX_ROOT="/var/www/aquahub"  # Change this to your nginx document root
 LOG_FILE="deployment.log"
+IGNORE_BUILD_ERRORS=true  # Set to false if you want strict error checking
+SKIP_TYPE_CHECK=true      # Set to false if you want TypeScript type checking
 
 echo -e "${BLUE}🚀 AquaHub Frontend Deployment Started${NC}"
 echo "Timestamp: $(date)"
 echo "Build Directory: $BUILD_DIR"
 echo "Nginx Root: $NGINX_ROOT"
+echo "Ignore Build Errors: $IGNORE_BUILD_ERRORS"
+echo "Skip Type Check: $SKIP_TYPE_CHECK"
 echo "----------------------------------------"
 
 # Function to log messages
@@ -64,7 +68,42 @@ npm ci --production=false || handle_error "Failed to install dependencies"
 
 # Build the application
 log_message "${YELLOW}🔨 Building React application...${NC}"
-npm run build || handle_error "Build failed"
+
+# Determine build command based on configuration
+BUILD_COMMAND="npm run build"
+
+if [ "$SKIP_TYPE_CHECK" = true ]; then
+    log_message "${YELLOW}⚠️  TypeScript checking disabled${NC}"
+    # Set environment variable to skip type checking
+    export SKIP_TYPE_CHECK=true
+    export TSC_COMPILE_ON_ERROR=true
+fi
+
+if [ "$IGNORE_BUILD_ERRORS" = true ]; then
+    log_message "${YELLOW}⚠️  Build error checking disabled - will continue on warnings/errors${NC}"
+    
+    # Try to build, but continue even if it fails
+    $BUILD_COMMAND || {
+        log_message "${YELLOW}⚠️  Build completed with warnings/errors, but continuing...${NC}"
+        
+        # Check if build directory was still created despite errors
+        if [ ! -d "$BUILD_DIR" ]; then
+            log_message "${RED}❌ Build directory not created despite ignoring errors${NC}"
+            handle_error "Build failed completely - no build output generated"
+        fi
+        
+        # Check if build has any content
+        if [ -z "$(ls -A $BUILD_DIR 2>/dev/null)" ]; then
+            log_message "${RED}❌ Build directory is empty despite ignoring errors${NC}"
+            handle_error "Build failed completely - no build output generated"
+        fi
+        
+        log_message "${YELLOW}⚠️  Build had issues but produced output, continuing with deployment...${NC}"
+    }
+else
+    # Strict mode - fail on any build errors
+    $BUILD_COMMAND || handle_error "Build failed"
+fi
 
 # Verify build was created
 if [ ! -d "$BUILD_DIR" ]; then

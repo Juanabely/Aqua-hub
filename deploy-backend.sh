@@ -44,11 +44,40 @@ if [ ! -f "docker-compose.yml" ]; then
 fi
 
 # Check if environment file exists
-if [ ! -f ".env.docker" ]; then
-    log_message "${YELLOW}⚠️  .env.docker not found. Creating from template...${NC}"
-    cp .env.docker.example .env.docker 2>/dev/null || handle_error "Please create .env.docker file with your configuration"
-    echo -e "${YELLOW}Please edit .env.docker with your actual configuration before continuing.${NC}"
-    read -p "Press Enter when ready to continue..."
+if [ ! -f ".env" ]; then
+    log_message "${YELLOW}⚠️  .env not found. Checking for environment files...${NC}"
+    
+    if [ -f ".env.docker.production" ]; then
+        log_message "${YELLOW}📋 Using .env.docker.production${NC}"
+        cp .env.docker.production .env
+    elif [ -f ".env.docker.local" ]; then
+        log_message "${YELLOW}📋 Using .env.docker.local${NC}"
+        cp .env.docker.local .env
+    elif [ -f ".env.docker" ]; then
+        log_message "${YELLOW}📋 Using .env.docker${NC}"
+        cp .env.docker .env
+    else
+        handle_error "No environment file found. Please create .env with your configuration"
+    fi
+fi
+
+# Validate required environment variables
+log_message "${YELLOW}🔍 Validating environment variables...${NC}"
+source .env
+
+required_vars=("MONGO_ROOT_USERNAME" "MONGO_ROOT_PASSWORD" "JWT_SECRET")
+missing_vars=()
+
+for var in "${required_vars[@]}"; do
+    if [ -z "${!var}" ]; then
+        missing_vars+=("$var")
+    fi
+done
+
+if [ ${#missing_vars[@]} -ne 0 ]; then
+    log_message "${RED}❌ Missing required environment variables: ${missing_vars[*]}${NC}"
+    log_message "${YELLOW}Please set these variables in your .env file${NC}"
+    exit 1
 fi
 
 # Stop existing containers
