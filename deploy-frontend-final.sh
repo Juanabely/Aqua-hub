@@ -15,7 +15,7 @@ NC='\033[0m' # No Color
 # Configuration
 BUILD_DIR="dist"
 NGINX_ROOT="/var/www/aquahub"
-LOG_FILE="deployment.log"
+LOG_FILE="./deployment.log"  # Use relative path in current directory
 
 echo -e "${BLUE}🚀 AquaHub Frontend Build & Deploy${NC}"
 echo "Timestamp: $(date)"
@@ -25,8 +25,13 @@ echo "----------------------------------------"
 
 # Function to log messages
 log_message() {
-    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> $LOG_FILE
-    echo -e "$1"
+    # Try to write to log file, if it fails just echo
+    if echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$LOG_FILE" 2>/dev/null; then
+        echo -e "$1"
+    else
+        # If log file write fails, just echo (don't fail the deployment)
+        echo -e "$1"
+    fi
 }
 
 # Function to handle errors
