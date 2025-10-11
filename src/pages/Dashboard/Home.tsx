@@ -21,7 +21,11 @@ export default function Home() {
 
   const [recentTransactions, setRecentTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [users, setUsers] = useState({});
+  type UsersStats = {
+    total?: number;
+    [key: string]: any;
+  };
+  const [users, setUsers] = useState<UsersStats>({});
   const [payments, setPayments] = useState({});
 
   const fetchStats = async () => {
@@ -142,7 +146,7 @@ export default function Home() {
                       ● System Status: Operational
                     </span>
                     <span className="text-blue-600 dark:text-blue-400">
-                      Total Registered Members: {users.total || 0}
+                      Total Registered Members: {users.total  || 0}
                     </span>
                   </div>
                 </div>

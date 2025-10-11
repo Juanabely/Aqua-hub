@@ -4,7 +4,7 @@ import { UserIcon, CheckCircleIcon, AlertIcon, InfoIcon } from "../../icons";
 import adminService from "../../services/adminService";
 
 interface Member {
-  id: string;
+  _id: string;
   name: string;
   email: string;
   role: 'user' | 'sponsor' | 'admin';
@@ -13,7 +13,9 @@ interface Member {
   joinDate: string;
   lastPayment: string;
   monthlyContribution: number;
-  location: string;
+  location: {
+    address: string;
+  };
 }
 
 interface Props {

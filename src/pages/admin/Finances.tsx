@@ -14,8 +14,12 @@ interface FinancialData {
 }
 
 interface PaymentRecord {
-  id: string;
-  name: string;
+  _id: string;
+  user : {
+    _id: string;
+    name: string;
+    email: string;
+  };
   amount: number;
   dueDate: string;
   status: 'paid' | 'pending' | 'overdue';
