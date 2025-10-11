@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import ComponentCard from "../common/ComponentCard";
 import { UserIcon, CheckCircleIcon, AlertIcon, InfoIcon } from "../../icons";
+import adminService from "../../services/adminService";
 
 interface Member {
   id: string;
@@ -8,7 +9,7 @@ interface Member {
   email: string;
   role: 'user' | 'sponsor' | 'admin';
   connectionStatus: 'active' | 'inactive' | 'pending';
-  waterReachStatus: 'connected' | 'disconnected' | 'maintenance' | 'pending';
+  hasWaterAccess: 'connected' | 'disconnected' | 'maintenance' | 'pending';
   joinDate: string;
   lastPayment: string;
   monthlyContribution: number;
@@ -28,62 +29,15 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
     // Simulate API call - replace with actual API
     const fetchMembers = async () => {
       try {
-        // Mock data - replace with actual API call
-        const mockMembers: Member[] = [
-          {
-            id: "1",
-            name: "John Doe",
-            email: "john.doe@example.com",
-            role: "user",
-            connectionStatus: "active",
-            waterReachStatus: "connected",
-            joinDate: "2024-01-15",
-            lastPayment: "2024-12-01",
-            monthlyContribution: 25.00,
-            location: "Block A, House 12"
-          },
-          {
-            id: "2",
-            name: "Jane Smith",
-            email: "jane.smith@example.com",
-            role: "sponsor",
-            connectionStatus: "active",
-            waterReachStatus: "connected",
-            joinDate: "2024-02-20",
-            lastPayment: "2024-12-01",
-            monthlyContribution: 50.00,
-            location: "Block B, House 8"
-          },
-          {
-            id: "3",
-            name: "Mike Johnson",
-            email: "mike.johnson@example.com",
-            role: "user",
-            connectionStatus: "inactive",
-            waterReachStatus: "maintenance",
-            joinDate: "2024-03-10",
-            lastPayment: "2024-11-01",
-            monthlyContribution: 25.00,
-            location: "Block C, House 5"
-          },
-          {
-            id: "4",
-            name: "Sarah Wilson",
-            email: "sarah.wilson@example.com",
-            role: "user",
-            connectionStatus: "pending",
-            waterReachStatus: "pending",
-            joinDate: "2024-12-01",
-            lastPayment: "2024-12-01",
-            monthlyContribution: 25.00,
-            location: "Block A, House 20"
-          }
-        ];
-        
-        setTimeout(() => {
-          setMembers(mockMembers);
+        const response = await adminService.getAllUsers();
+        if (!response.success) {
+          throw new Error(response.error || 'Failed to fetch members');
+        } else {
+          setMembers(response.data.users);
+          console.log(response.data.users);
           setIsLoading(false);
-        }, 1000);
+        }
+        
       } catch (error) {
         console.error("Failed to fetch members:", error);
         setIsLoading(false);
@@ -142,7 +96,7 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
 
   const filteredMembers = filterStatus === 'all' 
     ? members 
-    : members.filter(member => member.connectionStatus === filterStatus);
+    : members?.filter(member => member.connectionStatus === filterStatus);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -175,7 +129,7 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'
             }`}
           >
-            All ({members.length})
+            All ({members?.length})
           </button>
           <button
             onClick={() => setFilterStatus('active')}
@@ -185,7 +139,7 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'
             }`}
           >
-            Active ({members.filter(m => m.connectionStatus === 'active').length})
+            Active ({members?.filter(m => m.connectionStatus === 'active')?.length})
           </button>
           <button
             onClick={() => setFilterStatus('inactive')}
@@ -195,7 +149,7 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'
             }`}
           >
-            Inactive ({members.filter(m => m.connectionStatus === 'inactive').length})
+            Inactive ({members?.filter(m => m.connectionStatus === 'inactive')?.length})
           </button>
           <button
             onClick={() => setFilterStatus('pending')}
@@ -205,15 +159,15 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'
             }`}
           >
-            Pending ({members.filter(m => m.connectionStatus === 'pending').length})
+            Pending ({members?.filter(m => m.connectionStatus === 'pending')?.length})
           </button>
         </div>
 
         {/* Members List */}
         {viewMode === 'cards' ? (
           <div className="space-y-3">
-            {filteredMembers.map((member) => (
-              <div key={member.id} className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+            {filteredMembers?.map((member) => (
+              <div key={member._id} className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-brand-500 rounded-full flex items-center justify-center text-white font-medium">
@@ -241,9 +195,9 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
                   <div>
                     <span className="text-gray-500 dark:text-gray-400">Water Reach:</span>
-                    <div className={`inline-flex items-center gap-1 px-2 py-1 mt-1 text-xs font-medium rounded-full ${getStatusColor(member.waterReachStatus)}`}>
-                      {getStatusIcon(member.waterReachStatus)}
-                      {member.waterReachStatus.charAt(0).toUpperCase() + member.waterReachStatus.slice(1)}
+                    <div className={`inline-flex items-center gap-1 px-2 py-1 mt-1 text-xs font-medium rounded-full ${getStatusColor(member.hasWaterAccess)}`}>
+                      {getStatusIcon(member.connectionStatus)}
+                      {member.connectionStatus.charAt(0).toUpperCase() + member.connectionStatus.slice(1)}
                     </div>
                   </div>
 
@@ -254,7 +208,7 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
 
                   <div>
                     <span className="text-gray-500 dark:text-gray-400">Location:</span>
-                    <p className="font-medium text-gray-900 dark:text-white">{member.location}</p>
+                    <p className="font-medium text-gray-900 dark:text-white">{member.name}</p>
                   </div>
                 </div>
 
@@ -304,7 +258,7 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
-                {filteredMembers.map((member) => (
+                {filteredMembers?.map((member) => (
                   <tr key={member.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
                     <td className="px-4 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
@@ -324,9 +278,9 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
                       </span>
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap">
-                      <span className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(member.waterReachStatus)}`}>
-                        {getStatusIcon(member.waterReachStatus)}
-                        {member.waterReachStatus.charAt(0).toUpperCase() + member.waterReachStatus.slice(1)}
+                      <span className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(member.hasWaterAccess)}`}>
+                        {getStatusIcon(member.hasWaterAccess)}
+                        {member.connectionStatus.charAt(0).toUpperCase() + member.connectionStatus.slice(1)}
                       </span>
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap">
@@ -339,7 +293,7 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
                       ${member.monthlyContribution.toFixed(2)}
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                      {member.location}
+                      {member.location.address || 'Unknown'}
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap">
                       <div className="flex gap-2">
@@ -358,7 +312,7 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
           </div>
         )}
 
-        {filteredMembers.length === 0 && (
+        {filteredMembers?.length === 0 && (
           <div className="text-center py-8 text-gray-500">
             No members found for the selected filter.
           </div>

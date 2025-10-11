@@ -11,11 +11,39 @@ import RecentOrders from "../../components/ecommerce/RecentOrders";
 import DemographicCard from "../../components/ecommerce/DemographicCard";
 import PageMeta from "../../components/common/PageMeta";
 import ComponentCard from "../../components/common/ComponentCard";
+import adminService from "../../services/adminService";
+import { useEffect, useState } from "react";
 
 export default function Home() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isMember = user?.role === 'user' || user?.role === 'sponsor';
+
+  const [recentTransactions, setRecentTransactions] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [users, setUsers] = useState({});
+  const [payments, setPayments] = useState({});
+
+  const fetchStats = async () => {
+    try {
+      setIsLoading(true);
+      const statsResponse = await adminService.getAllStats();
+      if (statsResponse.success) {
+        // Handle stats data if needed
+        setRecentTransactions(statsResponse.data.recentPayments || []);
+        setUsers(statsResponse.data.users || {});
+        setPayments(statsResponse.data.payments || {});
+      }
+      setIsLoading(false);
+    } catch (error) {
+      setIsLoading(false);
+      console.error('Error fetching stats:', error);
+    }
+  };
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
 
   return (
     <>
@@ -95,7 +123,12 @@ export default function Home() {
         </div>
       ) : (
         // Admin Dashboard
-        <div className="grid grid-cols-12 gap-4 md:gap-6">
+       isLoading ? (
+        <div className="flex items-center justify-center h-64">
+          <div className="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16"></div>
+        </div>
+       ) : (
+         <div className="grid grid-cols-12 gap-4 md:gap-6">
           {/* Admin Welcome Card */}
           <div className="col-span-12">
             <ComponentCard title={`Admin Dashboard - Welcome ${user?.name?.split(' ')[0] || 'Admin'}!`}>
@@ -109,7 +142,7 @@ export default function Home() {
                       ● System Status: Operational
                     </span>
                     <span className="text-blue-600 dark:text-blue-400">
-                      Total Members: 847
+                      Total Registered Members: {users.total || 0}
                     </span>
                   </div>
                 </div>
@@ -131,12 +164,9 @@ export default function Home() {
                   <div className="text-2xl font-bold text-green-600 dark:text-green-400">Operational</div>
                   <p className="text-sm text-gray-500 dark:text-gray-400">System Status</p>
                 </div>
+               
                 <div>
-                  <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">92%</div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Water Quality</p>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">5</div>
+                  <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">1 : Kapkisengin</div>
                   <p className="text-sm text-gray-500 dark:text-gray-400">Active Projects</p>
                 </div>
               </div>
@@ -145,26 +175,26 @@ export default function Home() {
 
           {/* Admin Analytics */}
           <div className="col-span-12 space-y-6 xl:col-span-7">
-            <EcommerceMetrics />
-            <MonthlySalesChart />
+            <EcommerceMetrics users={users}  />
+            <MonthlySalesChart recentPayments={recentTransactions} />
+
           </div>
 
           <div className="col-span-12 xl:col-span-5">
-            <MonthlyTarget />
+            <MonthlyTarget payments={payments} />
           </div>
 
-          <div className="col-span-12">
-            <StatisticsChart />
-          </div>
+          
 
           <div className="col-span-12 xl:col-span-5">
             <DemographicCard />
           </div>
 
           <div className="col-span-12 xl:col-span-7">
-            <RecentOrders />
+            <RecentOrders recentPayments={recentTransactions} />
           </div>
         </div>
+       )
       )}
     </>
   );

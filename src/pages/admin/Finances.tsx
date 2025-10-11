@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import ComponentCard from "../../components/common/ComponentCard";
 import PageMeta from "../../components/common/PageMeta";
 import { DollarLineIcon, AlertIcon, CheckCircleIcon } from "../../icons";
+import adminService from "../../services/adminService";
 
 interface FinancialData {
   totalRevenue: number;
@@ -14,11 +15,11 @@ interface FinancialData {
 
 interface PaymentRecord {
   id: string;
-  memberName: string;
+  name: string;
   amount: number;
   dueDate: string;
   status: 'paid' | 'pending' | 'overdue';
-  type: 'monthly' | 'maintenance' | 'special';
+  category: 'monthly' | 'maintenance' | 'special';
 }
 
 export default function Finances() {
@@ -29,57 +30,32 @@ export default function Finances() {
   useEffect(() => {
     // Simulate API call - replace with actual API
     const fetchFinancialData = async () => {
+      
+      const calculateTotalRevenue = (payments: PaymentRecord[]) => {
+        return payments.reduce((total, payment) => total + payment.amount, 0);
+      }
       try {
-        // Mock data - replace with actual API call
-        const mockFinancialData: FinancialData = {
-          totalRevenue: 21250.00,
-          monthlyRevenue: 1875.00,
-          pendingPayments: 15,
-          overduePayments: 3,
-          totalMembers: 847,
-          activeMembers: 823
-        };
-
-        const mockPayments: PaymentRecord[] = [
-          {
-            id: "1",
-            memberName: "John Doe",
-            amount: 25.00,
-            dueDate: "2025-01-15",
-            status: "paid",
-            type: "monthly"
-          },
-          {
-            id: "2",
-            memberName: "Jane Smith",
-            amount: 50.00,
-            dueDate: "2025-01-15",
-            status: "paid",
-            type: "monthly"
-          },
-          {
-            id: "3",
-            memberName: "Mike Johnson",
-            amount: 25.00,
-            dueDate: "2025-01-10",
-            status: "overdue",
-            type: "monthly"
-          },
-          {
-            id: "4",
-            memberName: "Sarah Wilson",
-            amount: 15.00,
-            dueDate: "2025-01-20",
-            status: "pending",
-            type: "maintenance"
-          }
-        ];
-        
-        setTimeout(() => {
-          setFinancialData(mockFinancialData);
-          setRecentPayments(mockPayments);
+        const response = await adminService.getAllPayments();
+        if (!response.success) {
+          throw new Error(response.error || 'Failed to fetch financial data');
+        }else{
+          const financeData: FinancialData = {
+            totalRevenue: calculateTotalRevenue(response.data.payments),
+            monthlyRevenue: calculateTotalRevenue(response.data.payments.filter((p: PaymentRecord) => {
+              const dueDate = new Date(p.dueDate);
+              const now = new Date();
+              return dueDate.getMonth() === now.getMonth() && dueDate.getFullYear() === now.getFullYear();
+            })),
+            pendingPayments: response.data.payments.filter((p: PaymentRecord) => p.status === 'pending').length,
+            overduePayments: response.data.payments.filter((p: PaymentRecord) => p.status === 'overdue').length,
+            totalMembers: response.data.totalMembers,
+            activeMembers: response.data.activeMembers
+          };
+           setFinancialData(financeData);
+          setRecentPayments(response.data.payments);
           setIsLoading(false);
-        }, 1000);
+        }
+   
       } catch (error) {
         console.error("Failed to fetch financial data:", error);
         setIsLoading(false);
@@ -199,15 +175,15 @@ export default function Finances() {
         <ComponentCard title="Recent Payments">
           <div className="space-y-3">
             {recentPayments.map((payment) => (
-              <div key={payment.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg gap-3">
+              <div key={payment._id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-brand-500 rounded-full flex items-center justify-center text-white font-medium text-sm">
-                    {payment.memberName.split(' ').map(n => n[0]).join('').toUpperCase()}
+                    {payment.user.name.split(' ').map(n => n[0]).join('').toUpperCase()}
                   </div>
                   <div>
-                    <h4 className="font-medium text-gray-900 dark:text-white">{payment.memberName}</h4>
+                    <h4 className="font-medium text-gray-900 dark:text-white">{payment.user.name}</h4>
                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {payment.type.charAt(0).toUpperCase() + payment.type.slice(1)} Payment
+                      {payment.category.charAt(0).toUpperCase() + payment.category.slice(1)} Payment
                     </p>
                   </div>
                 </div>
