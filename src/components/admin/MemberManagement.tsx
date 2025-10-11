@@ -261,7 +261,7 @@ export default function MemberManagement({ viewMode = 'cards' }: Props) {
               </thead>
               <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
                 {filteredMembers?.map((member) => (
-                  <tr key={member.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
+                  <tr key={member._id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
                     <td className="px-4 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 bg-brand-500 rounded-full flex items-center justify-center text-white font-medium text-xs">
