@@ -136,7 +136,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const verifyEmail = async (email: string, otp: string) => {
     try {
       setIsLoading(true);
-      const data = await apiCall('/api/auth/verify-email', {
+      const data = await apiCall('/auth/verify-email', {
         method: 'POST',
         body: JSON.stringify({ email, otp }),
       });
@@ -163,7 +163,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const updateProfile = async (data: Partial<User>) => {
     try {
-      const response = await apiCall('/api/users/profile', {
+      const response = await apiCall('/users/profile', {
         method: 'PUT',
         body: JSON.stringify(data),
       });
@@ -179,7 +179,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const updateLocation = async (longitude: number, latitude: number, address?: string) => {
     try {
-      const response = await apiCall('/api/users/location', {
+      const response = await apiCall('/users/location', {
         method: 'PUT',
         body: JSON.stringify({ longitude, latitude, address }),
       });
@@ -198,7 +198,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const updateMonthlyContribution = async (amount: number) => {
     try {
-      await apiCall('/api/payments/update-monthly-contribution', {
+      await apiCall('/payments/update-monthly-contribution', {
         method: 'POST',
         body: JSON.stringify({ amount }),
       });
@@ -217,7 +217,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const refreshUser = async () => {
     try {
-      const data = await apiCall('/api/auth/me');
+      const data = await apiCall('/auth/me');
       setUser(data.user);
       localStorage.setItem('user', JSON.stringify(data.user));
     } catch (error) {

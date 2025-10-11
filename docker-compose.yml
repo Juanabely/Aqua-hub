@@ -1,8 +1,6 @@
 version: '3.8'
-
 # Load environment variables from .env file
 # Docker Compose automatically loads .env file in the same directory
-
 services:
   # MongoDB Database
   mongodb:
@@ -18,6 +16,31 @@ services:
       - ./server/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
     ports:
       - "27017:27017"
+    networks:
+      - proxy-network
+
+  # Mongo Express - MongoDB Web GUI
+  mongo-express:
+    image: mongo-express:latest
+    container_name: aqua-hub-mongo-express
+    restart: unless-stopped
+    environment:
+      # MongoDB connection
+      ME_CONFIG_MONGODB_ADMINUSERNAME: ${MONGO_ROOT_USERNAME:-admin}
+      ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGO_ROOT_PASSWORD:-password123}
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USERNAME:-admin}:${MONGO_ROOT_PASSWORD:-password123}@mongodb:27017/
+      ME_CONFIG_MONGODB_SERVER: mongodb
+      
+      # Web UI credentials
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USERNAME:-admin}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD:-express123}
+      
+      # Optional: Site settings
+      ME_CONFIG_SITE_BASEURL: /
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mongodb
     networks:
       - proxy-network
 
@@ -52,7 +75,7 @@ services:
       # M-Pesa Configuration
       MPESA_CONSUMER_KEY: ${MPESA_CONSUMER_KEY}
       MPESA_CONSUMER_SECRET: ${MPESA_CONSUMER_SECRET}
-      MPESA_SHORTCODE: ${MPESA_SHORTCODE}
+      MPESA_BUSINESS_SHORTCODE: ${MPESA_SHORTCODE}
       MPESA_PASSKEY: ${MPESA_PASSKEY}
       MPESA_CALLBACK_URL: ${MPESA_CALLBACK_URL}
       
@@ -65,10 +88,11 @@ services:
       EMAIL_HOST: ${EMAIL_HOST}
       EMAIL_PORT: ${EMAIL_PORT}
       EMAIL_USER: ${EMAIL_USER}
-      EMAIL_PASS: ${EMAIL_PASS}
+      EMAIL_PASSWORD: ${EMAIL_PASS}
       
       # Frontend URL
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}
       
     volumes:
       - ./server/uploads:/app/uploads
